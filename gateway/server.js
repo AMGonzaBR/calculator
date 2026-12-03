@@ -1,6 +1,7 @@
 "use strict";
 
 const http = require("http");
+const https = require("https");
 const { URL } = require("url");
 
 const port = Number(process.env.PORT || 3000);
@@ -26,13 +27,15 @@ function sendJson(res, statusCode, payload) {
 async function proxyPost(targetBase, rawBody) {
   const target = new URL("/", targetBase);
   const payload = Buffer.from(rawBody || "{}", "utf8");
+  const client = target.protocol === "https:" ? https : http;
+  const defaultPort = target.protocol === "https:" ? 443 : 80;
 
   return new Promise((resolve, reject) => {
-    const req = http.request(
+    const req = client.request(
       {
         hostname: target.hostname,
-        port: target.port,
-        path: "/",
+        port: target.port || defaultPort,
+        path: target.pathname || "/",
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -57,6 +60,23 @@ async function proxyPost(targetBase, rawBody) {
   });
 }
 
+function iapEmail(req) {
+  const raw = req.headers["x-goog-authenticated-user-email"] || "";
+  return String(raw).replace(/^accounts\.google\.com:/, "") || "anonymous";
+}
+
+function logAccess(req, pathname, extra) {
+  const entry = {
+    severity: "INFO",
+    message: "calculator_access",
+    path: pathname,
+    method: req.method,
+    user: iapEmail(req),
+    ...extra,
+  };
+  console.log(JSON.stringify(entry));
+}
+
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = requestUrl.pathname.replace(/\/$/, "") || "/";
@@ -72,6 +92,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && (pathname === "/" || pathname === "/health")) {
+    logAccess(req, pathname);
     sendJson(res, 200, {
       status: "ok",
       service: "calculator-gateway",
@@ -100,6 +121,7 @@ const server = http.createServer(async (req, res) => {
     }
     const rawBody = Buffer.concat(chunks).toString("utf8") || "{}";
     const upstream = await proxyPost(target, rawBody);
+    logAccess(req, pathname, { status: upstream.statusCode });
 
     res.writeHead(upstream.statusCode, {
       "Content-Type": "application/json",
@@ -107,6 +129,7 @@ const server = http.createServer(async (req, res) => {
     });
     res.end(upstream.body);
   } catch (error) {
+    logAccess(req, pathname, { status: 502, error: error.message });
     sendJson(res, 502, {
       error: `Gateway failed to reach ${pathname} service`,
       detail: error.message,

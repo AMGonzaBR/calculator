@@ -4,8 +4,11 @@
   const apiHintEl = document.getElementById("apiHint");
   const keys = document.querySelector(".keys");
 
-  const API_BASE = new URLSearchParams(window.location.search).get("api") || "http://localhost:3000";
-  apiHintEl.textContent = `API: ${API_BASE}`;
+  const params = new URLSearchParams(window.location.search);
+  const API_BASE = params.has("api")
+    ? params.get("api")
+    : (window.location.protocol.startsWith("http") ? "" : "http://localhost:3000");
+  apiHintEl.textContent = `API: ${API_BASE || window.location.origin}`;
 
   const state = {
     displayValue: "0",
