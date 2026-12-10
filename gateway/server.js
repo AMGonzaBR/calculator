@@ -4,10 +4,13 @@ const http = require("http");
 const https = require("https");
 const { URL } = require("url");
 const { PubSub } = require("@google-cloud/pubsub");
+const { Firestore } = require("@google-cloud/firestore");
 
 const port = Number(process.env.PORT || 3000);
 const resultsTopic = process.env.RESULTS_TOPIC || "calculator-results";
 const publishResults = process.env.PUBLISH_RESULTS !== "false";
+const resultsCollection = process.env.RESULTS_COLLECTION || "results";
+const firestore = new Firestore();
 
 const routes = {
   "/add": process.env.ADD_SERVICE_URL || "http://localhost:3001",
@@ -140,6 +143,49 @@ const server = http.createServer(async (req, res) => {
       publishResults,
       resultsTopic,
     });
+    return;
+  }
+
+  if (req.method === "GET" && pathname === "/results") {
+    logAccess(req, pathname);
+    try {
+      const limit = Math.min(Number(requestUrl.searchParams.get("limit") || 50), 100);
+      const snapshot = await firestore
+        .collection(resultsCollection)
+        .orderBy("createdAt", "desc")
+        .limit(limit)
+        .get();
+
+      const items = snapshot.docs.map((doc) => {
+        const data = doc.data() || {};
+        const createdAt = data.createdAt && typeof data.createdAt.toDate === "function"
+          ? data.createdAt.toDate().toISOString()
+          : data.createdAt || null;
+        return {
+          id: doc.id,
+          operation: data.operation || "",
+          a: data.a,
+          b: data.b,
+          result: data.result,
+          user: data.user || "anonymous",
+          path: data.path || "",
+          status: data.status || null,
+          publishedAt: data.publishedAt || null,
+          createdAt,
+          messageId: data.messageId || null,
+        };
+      });
+
+      sendJson(res, 200, {
+        count: items.length,
+        items,
+      });
+    } catch (error) {
+      sendJson(res, 500, {
+        error: "Failed to read results from Firestore",
+        detail: error.message,
+      });
+    }
     return;
   }
 

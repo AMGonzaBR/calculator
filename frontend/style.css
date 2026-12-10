@@ -52,6 +52,37 @@ body {
   padding: 20px;
 }
 
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(13, 18, 25, 0.55);
+}
+
+.tab {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.tab:hover {
+  color: var(--text);
+  background: rgba(47, 66, 92, 0.55);
+}
+
+.tab.is-active {
+  color: var(--text);
+  background: var(--key);
+}
+
 .mode-label,
 .api-hint {
   margin: 0 0 12px;
@@ -158,6 +189,93 @@ body {
   grid-column: span 2;
 }
 
+.text-btn {
+  color: #9ad7c0;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.text-btn:hover {
+  text-decoration: underline;
+}
+
+.text-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
+}
+
+.results-panel {
+  width: min(100%, 920px);
+  background: linear-gradient(180deg, var(--panel), #1d2a3c);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.results-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.results-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.results-status {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--panel-edge);
+}
+
+.results-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 640px;
+}
+
+.results-table th,
+.results-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid rgba(154, 173, 196, 0.18);
+  font-size: 0.92rem;
+}
+
+.results-table th {
+  color: var(--muted);
+  font-weight: 500;
+  background: rgba(21, 32, 49, 0.7);
+}
+
+.results-table td.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 28px 14px;
+}
+
 @media (max-width: 420px) {
   .calculator {
     padding: 16px;
@@ -166,5 +284,9 @@ body {
   .key {
     min-height: 58px;
     font-size: 1.15rem;
+  }
+
+  .results-header {
+    flex-direction: column;
   }
 }
