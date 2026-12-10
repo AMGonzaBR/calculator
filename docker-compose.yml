@@ -48,6 +48,8 @@ services:
       SUBTRACT_SERVICE_URL: http://subtract:3000
       MULTIPLY_SERVICE_URL: http://multiply:3000
       DIVIDE_SERVICE_URL: http://divide:3000
+      PUBLISH_RESULTS: "false"
+      RESULTS_TOPIC: calculator-results
     depends_on:
       - add
       - subtract

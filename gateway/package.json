@@ -1,0 +1,12 @@
+{
+  "name": "calculator-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@google-cloud/pubsub": "^4.11.0"
+  }
+}

@@ -3,8 +3,11 @@
 const http = require("http");
 const https = require("https");
 const { URL } = require("url");
+const { PubSub } = require("@google-cloud/pubsub");
 
 const port = Number(process.env.PORT || 3000);
+const resultsTopic = process.env.RESULTS_TOPIC || "calculator-results";
+const publishResults = process.env.PUBLISH_RESULTS !== "false";
 
 const routes = {
   "/add": process.env.ADD_SERVICE_URL || "http://localhost:3001",
@@ -12,6 +15,15 @@ const routes = {
   "/multiply": process.env.MULTIPLY_SERVICE_URL || "http://localhost:3003",
   "/divide": process.env.DIVIDE_SERVICE_URL || "http://localhost:3004",
 };
+
+const operationByPath = {
+  "/add": "add",
+  "/subtract": "subtract",
+  "/multiply": "multiply",
+  "/divide": "divide",
+};
+
+const pubsub = publishResults ? new PubSub() : null;
 
 function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
@@ -77,6 +89,34 @@ function logAccess(req, pathname, extra) {
   console.log(JSON.stringify(entry));
 }
 
+function publishResultEvent(event) {
+  if (!pubsub) return Promise.resolve();
+
+  return pubsub
+    .topic(resultsTopic)
+    .publishMessage({ json: event })
+    .then((messageId) => {
+      console.log(
+        JSON.stringify({
+          severity: "INFO",
+          message: "result_published",
+          messageId,
+          operation: event.operation,
+        })
+      );
+    })
+    .catch((error) => {
+      console.error(
+        JSON.stringify({
+          severity: "ERROR",
+          message: "result_publish_failed",
+          error: error.message,
+          operation: event.operation,
+        })
+      );
+    });
+}
+
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   const pathname = requestUrl.pathname.replace(/\/$/, "") || "/";
@@ -97,6 +137,8 @@ const server = http.createServer(async (req, res) => {
       status: "ok",
       service: "calculator-gateway",
       routes: Object.keys(routes),
+      publishResults,
+      resultsTopic,
     });
     return;
   }
@@ -123,6 +165,27 @@ const server = http.createServer(async (req, res) => {
     const upstream = await proxyPost(target, rawBody);
     logAccess(req, pathname, { status: upstream.statusCode });
 
+    if (upstream.statusCode >= 200 && upstream.statusCode < 300) {
+      let payload = {};
+      try {
+        payload = JSON.parse(upstream.body || "{}");
+      } catch (_) {
+        payload = {};
+      }
+
+      const requestBody = JSON.parse(rawBody || "{}");
+      void publishResultEvent({
+        operation: operationByPath[pathname] || pathname.replace(/^\//, ""),
+        a: Number(payload.a ?? requestBody.a),
+        b: Number(payload.b ?? requestBody.b),
+        result: Number(payload.result),
+        user: iapEmail(req),
+        path: pathname,
+        status: upstream.statusCode,
+        publishedAt: new Date().toISOString(),
+      });
+    }
+
     res.writeHead(upstream.statusCode, {
       "Content-Type": "application/json",
       "Access-Control-Allow-Origin": "*",
@@ -140,4 +203,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(port, () => {
   console.log(`[gateway] listening on http://localhost:${port}`);
   console.log("[gateway] routes:", routes);
+  console.log(`[gateway] publishResults=${publishResults} topic=${resultsTopic}`);
 });
