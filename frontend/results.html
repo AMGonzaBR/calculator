@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resultados — Calculator</title>
+  <link rel="stylesheet" href="style.css?v=tabs2" />
+</head>
+<body>
+  <main class="app">
+    <section class="results-panel" aria-label="Resultados salvos">
+      <nav class="tabs" aria-label="Navegação">
+        <a class="tab" href="/">Calculadora</a>
+        <a class="tab is-active" href="/resultados" aria-current="page">Resultados</a>
+      </nav>
+
+      <header class="results-header">
+        <div>
+          <p class="mode-label">Firestore · collection results</p>
+          <h1 class="results-title">Resultados salvos</h1>
+        </div>
+        <div class="results-actions">
+          <button type="button" class="text-btn" id="refreshBtn">Atualizar</button>
+        </div>
+      </header>
+
+      <p class="results-status" id="status">Carregando…</p>
+
+      <div class="table-wrap">
+        <table class="results-table" aria-live="polite">
+          <thead>
+            <tr>
+              <th>Quando</th>
+              <th>Operação</th>
+              <th>A</th>
+              <th>B</th>
+              <th>Resultado</th>
+              <th>Usuário</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody">
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="results.js"></script>
+</body>
+</html>

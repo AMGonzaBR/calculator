@@ -1,0 +1,67 @@
+services:
+  add:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: add
+    environment:
+      PORT: 3000
+    restart: unless-stopped
+
+  subtract:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: subtract
+    environment:
+      PORT: 3000
+    restart: unless-stopped
+
+  multiply:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: multiply
+    environment:
+      PORT: 3000
+    restart: unless-stopped
+
+  divide:
+    build:
+      context: ./services
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: divide
+    environment:
+      PORT: 3000
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+    environment:
+      PORT: 3000
+      ADD_SERVICE_URL: http://add:3000
+      SUBTRACT_SERVICE_URL: http://subtract:3000
+      MULTIPLY_SERVICE_URL: http://multiply:3000
+      DIVIDE_SERVICE_URL: http://divide:3000
+      PUBLISH_RESULTS: "false"
+      RESULTS_TOPIC: calculator-results
+    depends_on:
+      - add
+      - subtract
+      - multiply
+      - divide
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - gateway
+    restart: unless-stopped
